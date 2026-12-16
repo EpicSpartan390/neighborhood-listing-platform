@@ -7,10 +7,15 @@ import type { Property } from "@/types";
 
 interface PropertyCardProps {
   property: Property;
+  isFavorite: boolean;
+  onFavoriteToggle: (propertyId: string) => void;
 }
 
-export default function PropertyCard({ property }: PropertyCardProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
+export default function PropertyCard({
+  property,
+  isFavorite,
+  onFavoriteToggle,
+}: PropertyCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const headingId = `property-${property.id}-heading`;
   const detailsId = `property-${property.id}-details`;
@@ -22,7 +27,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
   }).format(property.price);
 
   function handleFavoriteClick() {
-    setIsFavorite((currentFavorite) => !currentFavorite);
+    onFavoriteToggle(property.id);
   }
 
   function handleDetailsClick() {

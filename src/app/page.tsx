@@ -9,6 +9,11 @@ import SearchFilters, {
 import SponsorBanner from "@/components/SponsorBanner";
 import { sponsors } from "@/data/sponsors";
 import { loadPropertyListings } from "@/lib/propertyListings";
+import {
+  loadSavedPropertyIds,
+  storeSavedPropertyIds,
+  toggleSavedPropertyId,
+} from "@/lib/savedProperties";
 import type { Property } from "@/types";
 
 type ListingsState =
@@ -20,6 +25,14 @@ export default function Home() {
   const [filters, setFilters] = useState<SearchFilterValues | null>(null);
   const [listings, setListings] = useState<ListingsState>({ status: "loading" });
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [savedPropertyIds, setSavedPropertyIds] = useState<string[]>([]);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+
+  useEffect(() => {
+    // Loading after hydration keeps the server and first client render identical.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSavedPropertyIds(loadSavedPropertyIds(window.localStorage));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -40,6 +53,14 @@ export default function Home() {
   function retryListings() {
     setListings({ status: "loading" });
     setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  function toggleSavedProperty(propertyId: string) {
+    setSavedPropertyIds((currentIds) => {
+      const nextIds = toggleSavedPropertyId(currentIds, propertyId);
+      storeSavedPropertyIds(window.localStorage, nextIds);
+      return nextIds;
+    });
   }
 
   const properties = listings.status === "success" ? listings.properties : [];
@@ -72,6 +93,12 @@ export default function Home() {
         );
       })
     : properties;
+
+  const displayedProperties = showSavedOnly
+    ? filteredProperties.filter((property) =>
+        savedPropertyIds.includes(property.id),
+      )
+    : filteredProperties;
 
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-12 text-slate-100 sm:px-6 lg:px-8">
@@ -108,10 +135,22 @@ export default function Home() {
             </div>
 
             {listings.status === "success" ? (
-              <p aria-live="polite" className="font-medium text-emerald-300">
-                {filteredProperties.length}{" "}
-                {filteredProperties.length === 1 ? "property" : "properties"} shown
-              </p>
+              <div className="flex flex-col gap-3 sm:items-end">
+                <label className="inline-flex items-center gap-2 text-sm font-semibold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={showSavedOnly}
+                    onChange={(event) => setShowSavedOnly(event.target.checked)}
+                    className="h-4 w-4 accent-emerald-400"
+                  />
+                  Show saved properties only
+                </label>
+                <p aria-live="polite" className="font-medium text-emerald-300">
+                  {displayedProperties.length}{" "}
+                  {displayedProperties.length === 1 ? "property" : "properties"}{" "}
+                  shown
+                </p>
+              </div>
             ) : null}
           </div>
 
@@ -140,10 +179,15 @@ export default function Home() {
             >
               No approved properties are available yet. Please check back later.
             </p>
-          ) : filteredProperties.length > 0 ? (
+          ) : displayedProperties.length > 0 ? (
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredProperties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
+              {displayedProperties.map((property) => (
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  isFavorite={savedPropertyIds.includes(property.id)}
+                  onFavoriteToggle={toggleSavedProperty}
+                />
               ))}
             </div>
           ) : (
@@ -151,8 +195,9 @@ export default function Home() {
               role="status"
               className="mt-6 rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-200"
             >
-              No properties match the selected filters. Try changing one or
-              more options.
+              {showSavedOnly
+                ? "No saved properties match the selected filters. Save a property or change the filters."
+                : "No properties match the selected filters. Try changing one or more options."}
             </p>
           )}
         </section>

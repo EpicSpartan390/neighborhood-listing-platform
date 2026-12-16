@@ -798,3 +798,17 @@ This commit contains the Lab 5 implementation, test evidence, AI-review decision
 **Student verification:** Pedro locally verified the seed with the full matching pipeline. All 17 database tests passed, and the complete project suite passed 101 of 101 tests across 11 files. TypeScript and ESLint passed. Pedro applied the seed to the separate Lab 6 Supabase project and ran a read-only demonstration query.
 
 **Live outcomes:** ZIP `90031` selected Sponsor E; ZIP `90032` selected Sponsor C; ZIP `90033` produced the house fallback because the only local campaign was expired.
+
+## 2026-12-16 - Technical Implementation saved properties planning and implementation
+
+**Tool:** ChatGPT/Codex
+
+**Student input:** Continue the Technical Implementation assignment from the clean Lab 6 worktree. Inspect the existing Favorite button and property contract, then implement a focused saved-properties feature without Docker or a database redesign. Preserve accessibility and do not disturb the separate Lab 7 files.
+
+**Useful output:** The assistant identified `property.id` as the stable storage key, moved saved state to the page so all cards and filters share it, added defensive browser-storage parsing, added a saved-only filter and empty state, and preserved the existing `aria-pressed` button behavior.
+
+**Scope decision:** Saved property IDs are stored only in the current browser. No account identity, browsing history, property details, or personal data is collected. The feature does not claim synchronization between devices or browsers.
+
+**Student verification:** Pedro manually verified the feature against two approved fictional listings after restoring the hosted Supabase project. He saved listings, refreshed and confirmed they remained saved, removed one listing and confirmed that removal survived refresh, enabled the saved-only filter and observed one matching card with the correct count, removed the final saved listing and observed the zero-count empty state, and used Tab/Shift+Tab plus Space to operate the checkbox and Save button without a mouse. Assistant-run checks separately reported 9 of 9 focused tests, 110 of 110 complete tests across 12 files, ESLint, TypeScript, and the production build passing. Next.js 16.4.3 displayed a known-security-vulnerability upgrade warning; no dependency upgrade was performed.
+
+**Implementation commit:** `4e8ff93` - feat: persist saved property selections
