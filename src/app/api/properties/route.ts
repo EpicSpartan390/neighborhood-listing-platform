@@ -7,13 +7,36 @@ import { validatePropertyInput } from "@/schemas/property";
 
 const publicColumns = "id, address, price, bedrooms, bathrooms, square_feet";
 
-export async function GET() {
+export async function GET(
+  request: Request = new Request("http://localhost/api/properties"),
+) {
+  const url = new URL(request.url);
+  const allowedParameters = new Set(["minPrice"]);
+
+  if ([...url.searchParams.keys()].some((key) => !allowedParameters.has(key))) {
+    return apiError(400, "INVALID_QUERY", "Unsupported property query parameter.");
+  }
+
+  const minPriceValue = url.searchParams.get("minPrice");
+  const minPrice = minPriceValue === null ? null : Number(minPriceValue);
+
+  if (
+    minPrice !== null &&
+    (!Number.isSafeInteger(minPrice) || minPrice < 0 || minPrice > 100_000_000)
+  ) {
+    return apiError(400, "INVALID_MIN_PRICE", "minPrice must be a non-negative integer.");
+  }
+
   try {
-    const { data, error } = await createSupabasePublicClient()
+    let query = createSupabasePublicClient()
       .from("properties")
       .select(publicColumns)
       .eq("status", "approved")
-      .order("created_at", { ascending: false });
+      .limit(100);
+
+    if (minPrice !== null) query = query.gte("price", minPrice);
+
+    const { data, error } = await query.order("created_at", { ascending: false });
 
     if (error) {
       return apiError(

@@ -127,6 +127,7 @@ it("GET selects only public columns and filters approved properties", async () =
   const query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     order: vi.fn().mockResolvedValue({ data: [], error: null }),
   };
 
@@ -139,13 +140,25 @@ it("GET selects only public columns and filters approved properties", async () =
     "id, address, price, bedrooms, bathrooms, square_feet",
   );
   expect(query.eq).toHaveBeenCalledWith("status", "approved");
+  expect(query.limit).toHaveBeenCalledWith(100);
   expect(mocks.serverClient).not.toHaveBeenCalled();
+});
+
+it("rejects invalid and unsupported property query parameters", async () => {
+  expect(
+    (await GET(new Request("https://example.com/api/properties?minPrice=-500"))).status,
+  ).toBe(400);
+  expect(
+    (await GET(new Request("https://example.com/api/properties?rawSql=ignored"))).status,
+  ).toBe(400);
+  expect(mocks.publicClient).not.toHaveBeenCalled();
 });
 
 it("does not expose raw database errors", async () => {
   const query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
     order: vi.fn().mockResolvedValue({
       data: null,
       error: { message: "private database detail" },

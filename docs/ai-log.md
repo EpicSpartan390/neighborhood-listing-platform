@@ -826,3 +826,16 @@ This commit contains the Lab 5 implementation, test evidence, AI-review decision
 **Student verification:** Pedro reviewed and approved the five-metric contract, the attribution migration, the impression and click-event routes, the protected analytics route, and the exact SQL query. Pedro then ran the focused telemetry suite: 19 of 19 tests passed across 4 files. He ran the complete project suite: 124 of 124 tests passed across 15 files. ESLint, TypeScript, and the production build passed; the build generated `/api/analytics/sponsor-ctr`, `/api/sponsor-clicks`, and `/api/sponsor-impressions`. No hosted migration, live telemetry event, production CTR result, deployment, or database change is claimed yet.
 
 **Implementation commit:** `9df67ef` - feat: add sponsor CTR telemetry audit
+
+
+## 2026-12-16 - Security and Production Hardening Audit
+
+**Tool:** ChatGPT/Codex (initial worktree setup) and Gemini (verification and header fix)
+
+**Student input:** Verify the existing security-hardening worktree with Docker Desktop, run the assignment checks, fix any verified gaps without reworking Technical Implementation or touching Lab 7, and document what was actually tested.
+
+**Useful output:** Confirmed that Next.js 16.4.3 uses `src/proxy.ts` at runtime for same-origin write protection, 10 KiB body limit, and rate limiting. Verified security headers, non-root Docker execution (`nextjs`), and `GET /api/properties` `minPrice` validation. Added `poweredByHeader: false` to `next.config.ts` to remove `X-Powered-By: Next.js`.
+
+**Scope decision:** Adapted the assignment's Express/NGINX/PostgreSQL/Redis multi-container tutorial to the existing single Next.js 16 + Supabase `web` container with `read_only: true`, `no-new-privileges:true`, `cap_drop: ALL`, and localhost-only port binding (`127.0.0.1:3000`).
+
+**Student verification:** Confirmed `.env`/`.env.local` are not tracked and `postgres_secure_pass` is absent from Git history. Docker Compose built and started `neighborhood-listing-platform-web-1`; `whoami` returned `nextjs`. Before the `poweredByHeader: false` rebuild, `?minPrice=-500` returned `400 INVALID_MIN_PRICE`, cross-origin `POST` returned `403 ORIGIN_NOT_ALLOWED`, and 105 rapid requests triggered `429` responses (6 times). After adding `poweredByHeader: false` and rebuilding, `curl.exe -I http://127.0.0.1:3000/` returned `200 OK` with all five security headers and no `X-Powered-By` header. Ran `npm run typecheck`, `npm run lint`, and `npm test`: 0 errors and 128 of 128 tests passed across 16 files.
