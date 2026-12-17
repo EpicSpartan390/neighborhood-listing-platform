@@ -1,6 +1,7 @@
 import type { Property } from "@/types";
 
 const loadError = "Unable to load properties. Please try again.";
+const requestTimeoutMs = 8000;
 
 interface PublicProperty {
   id: string;
@@ -25,34 +26,52 @@ function isPublicProperty(value: unknown): value is PublicProperty {
   );
 }
 
-/** Read only the public API; database credentials stay in the existing route. */
+/** Read only the public API with a bounded timeout; database credentials stay in the route. */
 export async function loadPropertyListings(
   signal?: AbortSignal,
 ): Promise<Property[]> {
-  const response = await fetch("/api/properties", { cache: "no-store", signal });
+  const controller = new AbortController();
+  const abortFromCaller = () => controller.abort(signal?.reason);
+  if (signal?.aborted) abortFromCaller();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
 
-  if (!response.ok) throw new Error(loadError);
+  const timer = setTimeout(
+    () => controller.abort(new Error("Request timed out.")),
+    requestTimeoutMs,
+);
 
-  const payload: unknown = await response.json();
-  if (
-    !payload || typeof payload !== "object" ||
-    !("data" in payload) || !Array.isArray(payload.data)
-  ) {
-    throw new Error(loadError);
+  try {
+    const response = await fetch("/api/properties", {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+
+    if (!response.ok) throw new Error(loadError);
+
+    const payload: unknown = await response.json();
+    if (
+      !payload || typeof payload !== "object" ||
+      !("data" in payload) || !Array.isArray(payload.data)
+    ) {
+      throw new Error(loadError);
+    }
+
+    return payload.data.map((row: unknown): Property => {
+      if (!isPublicProperty(row)) throw new Error(loadError);
+
+      return {
+        id: row.id,
+        address: row.address,
+        price: row.price,
+        bedrooms: row.bedrooms,
+        bathrooms: row.bathrooms,
+        squareFeet: row.square_feet,
+        imageSrc: "/property-placeholder.svg",
+        imageAlt: "Illustrated placeholder; a property photograph is not available",
+      };
+    });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abortFromCaller);
   }
-
-  return payload.data.map((row: unknown): Property => {
-    if (!isPublicProperty(row)) throw new Error(loadError);
-
-    return {
-      id: row.id,
-      address: row.address,
-      price: row.price,
-      bedrooms: row.bedrooms,
-      bathrooms: row.bathrooms,
-      squareFeet: row.square_feet,
-      imageSrc: "/property-placeholder.svg",
-      imageAlt: "Illustrated placeholder; a property photograph is not available",
-    };
-  });
 }

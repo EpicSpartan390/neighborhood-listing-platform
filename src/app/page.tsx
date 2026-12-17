@@ -163,13 +163,16 @@ export default function Home() {
             </p>
           ) : listings.status === "error" ? (
             <div className="mt-6 rounded-xl border border-slate-700 bg-slate-900 p-6 text-slate-200">
-              <p role="alert">Unable to load properties. Please try again.</p>
+              <div role="alert">
+                <h3 className="text-lg font-semibold text-amber-300">Service Temporarily Unavailable</h3>
+                <p className="mt-1">Unable to load properties right now. Please try again.</p>
+              </div>
               <button
                 type="button"
                 onClick={retryListings}
                 className="mt-4 rounded-md bg-emerald-400 px-5 py-3 font-semibold text-slate-950 hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
               >
-                Try again
+                Retry Connection
               </button>
             </div>
           ) : properties.length === 0 ? (
