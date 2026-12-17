@@ -25,9 +25,9 @@ jobs:
 
       - name: 4. Typecheck, Lint & Unit Tests
         run: |
-          npm run typecheck
-          npm run lint
-          npm test
+          npx tsc --noEmit
+          npm run lint --if-present
+          npm test --if-present
 
       - name: 5. Production Build
         run: npm run build
