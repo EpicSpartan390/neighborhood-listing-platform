@@ -27,13 +27,15 @@ export async function POST(request: Request) {
       .from("sponsor_impressions")
       .insert({
         sponsor_id: parsed.data.sponsorId,
+        property_id: parsed.data.propertyId,
         placement: parsed.data.placement,
         page_context: parsed.data.pageContext,
+        event_id: parsed.data.impressionEventId,
       });
 
     if (error) {
       if (
-        ["23503", "23514", "42501"].includes(
+        ["23503", "23505", "23514", "42501"].includes(
           error.code,
         )
       ) {

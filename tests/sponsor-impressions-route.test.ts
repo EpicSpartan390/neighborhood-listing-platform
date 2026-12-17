@@ -19,8 +19,12 @@ import { POST } from "../src/app/api/sponsor-impressions/route";
 const validImpression = {
   sponsorId:
     "20000000-0000-4000-8000-000000000101",
+  propertyId:
+    "10000000-0000-4000-8000-000000000101",
   placement: "PROPERTY_DETAIL",
   pageContext: "property_detail",
+  impressionEventId:
+    "30000000-0000-4000-8000-000000000101",
 };
 
 function request(payload: unknown) {
@@ -64,8 +68,10 @@ describe("POST /api/sponsor-impressions", () => {
     );
     expect(insert).toHaveBeenCalledWith({
       sponsor_id: validImpression.sponsorId,
+      property_id: validImpression.propertyId,
       placement: validImpression.placement,
       page_context: validImpression.pageContext,
+      event_id: validImpression.impressionEventId,
     });
   });
 
