@@ -812,3 +812,17 @@ This commit contains the Lab 5 implementation, test evidence, AI-review decision
 **Student verification:** Pedro manually verified the feature against two approved fictional listings after restoring the hosted Supabase project. He saved listings, refreshed and confirmed they remained saved, removed one listing and confirmed that removal survived refresh, enabled the saved-only filter and observed one matching card with the correct count, removed the final saved listing and observed the zero-count empty state, and used Tab/Shift+Tab plus Space to operate the checkbox and Save button without a mouse. Assistant-run checks separately reported 9 of 9 focused tests, 110 of 110 complete tests across 12 files, ESLint, TypeScript, and the production build passing. Next.js 16.4.3 displayed a known-security-vulnerability upgrade warning; no dependency upgrade was performed.
 
 **Implementation commit:** `4e8ff93` - feat: persist saved property selections
+
+## 2026-12-16 - Telemetry metric contract and gap analysis
+
+**Tool:** ChatGPT/Codex
+
+**Student input:** Begin the Telemetry Pipeline and Decision-Support Metrics Audit from the approved Technical Implementation branch. Reuse the existing privacy-restrained sponsor impression and safe-click infrastructure, identify what can actually be measured, and do not claim unavailable metrics as zero or completed.
+
+**Useful output:** The assistant compared the five required metrics with the committed schema and routes. It confirmed that impressions exist but clicks are redirects only, with no impression-event or property attribution. It drafted explicit triggers, numerators, denominators, grain, deduplication, access, retention, operational decisions, current availability, and the minimum proposed sponsor CTR event/query contract.
+
+**Privacy decision:** The proposed contract uses an opaque per-impression UUID and a property postal-code proxy. It excludes IP addresses, user-agent strings, identities, contact data, destination URLs, transcripts, raw provider payloads, and protected traits.
+
+**Student verification:** Pedro reviewed and approved the five-metric contract, the attribution migration, the impression and click-event routes, the protected analytics route, and the exact SQL query. Pedro then ran the focused telemetry suite: 19 of 19 tests passed across 4 files. He ran the complete project suite: 124 of 124 tests passed across 15 files. ESLint, TypeScript, and the production build passed; the build generated `/api/analytics/sponsor-ctr`, `/api/sponsor-clicks`, and `/api/sponsor-impressions`. No hosted migration, live telemetry event, production CTR result, deployment, or database change is claimed yet.
+
+**Implementation commit:** `9df67ef` - feat: add sponsor CTR telemetry audit

@@ -12,8 +12,10 @@ export type SponsorPageContext =
 
 export interface SponsorImpressionInput {
   sponsorId: string;
+  propertyId: string;
   placement: SponsorPlacement;
   pageContext: SponsorPageContext;
+  impressionEventId: string;
 }
 
 export const sponsorImpressionSchema:
@@ -23,11 +25,17 @@ export const sponsorImpressionSchema:
     additionalProperties: false,
     required: [
       "sponsorId",
+      "propertyId",
       "placement",
       "pageContext",
+      "impressionEventId",
     ],
     properties: {
       sponsorId: {
+        type: "string",
+        format: "uuid",
+      },
+      propertyId: {
         type: "string",
         format: "uuid",
       },
@@ -44,6 +52,10 @@ export const sponsorImpressionSchema:
           "property_detail",
           "property_list",
         ],
+      },
+      impressionEventId: {
+        type: "string",
+        format: "uuid",
       },
     },
   };
