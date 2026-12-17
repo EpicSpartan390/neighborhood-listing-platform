@@ -20,10 +20,7 @@ it("loads the public route and maps database fields without inventing a listing 
 
   const properties = await loadPropertyListings(controller.signal);
 
-  expect(fetchMock).toHaveBeenCalledWith("/api/properties", {
-    cache: "no-store",
-    signal: controller.signal,
-  });
+  expect(fetchMock).toHaveBeenCalledWith("/api/properties", { cache: "no-store", signal: expect.any(AbortSignal) });
   expect(properties).toEqual([{
     id: row.id,
     address: row.address,
@@ -82,4 +79,44 @@ it("preserves an aborted request for the component cleanup to ignore", async () 
   const aborted = new DOMException("Cancelled", "AbortError");
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(aborted));
   await expect(loadPropertyListings()).rejects.toBe(aborted);
+});
+
+it("chains caller abort signals into the fetch signal", async () => {
+  const caller = new AbortController();
+  let capturedSignal: AbortSignal | undefined;
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+    void url;
+    capturedSignal = init?.signal ?? undefined;
+    return new Promise<Response>((resolve, reject) => {
+      void resolve;
+      capturedSignal?.addEventListener("abort", () => reject(capturedSignal?.reason));
+    });
+  }));
+  const pending = loadPropertyListings(caller.signal);
+  expect(capturedSignal?.aborted).toBe(false);
+  caller.abort(new DOMException("Cancelled", "AbortError"));
+  await expect(pending).rejects.toThrow("Cancelled");
+  expect(capturedSignal?.aborted).toBe(true);
+});
+
+it("aborts the request when it exceeds the 8-second timeout", async () => {
+  vi.useFakeTimers();
+  try {
+    let capturedSignal: AbortSignal | undefined;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      void url;
+      capturedSignal = init?.signal ?? undefined;
+      return new Promise<Response>((resolve, reject) => {
+        void resolve;
+        capturedSignal?.addEventListener("abort", () => reject(capturedSignal?.reason));
+      });
+    }));
+    const pending = loadPropertyListings();
+    const assertion = expect(pending).rejects.toThrow("Request timed out.");
+    await vi.advanceTimersByTimeAsync(8000);
+    await assertion;
+    expect(capturedSignal?.aborted).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });

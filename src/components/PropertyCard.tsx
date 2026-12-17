@@ -7,16 +7,17 @@ import type { Property } from "@/types";
 
 interface PropertyCardProps {
   property: Property;
-  isFavorite: boolean;
-  onFavoriteToggle: (propertyId: string) => void;
+  isFavorite?: boolean;
+  onFavoriteToggle?: (propertyId: string) => void;
 }
 
 export default function PropertyCard({
   property,
-  isFavorite,
+  isFavorite = false,
   onFavoriteToggle,
 }: PropertyCardProps) {
   const [showDetails, setShowDetails] = useState(false);
+  const [imgSrc, setImgSrc] = useState(property.imageSrc);
   const headingId = `property-${property.id}-heading`;
   const detailsId = `property-${property.id}-details`;
 
@@ -27,7 +28,7 @@ export default function PropertyCard({
   }).format(property.price);
 
   function handleFavoriteClick() {
-    onFavoriteToggle(property.id);
+    onFavoriteToggle?.(property.id);
   }
 
   function handleDetailsClick() {
@@ -40,7 +41,8 @@ export default function PropertyCard({
       className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900"
     >
       <Image
-        src={property.imageSrc}
+        src={imgSrc}
+        onError={() => setImgSrc("/property-unavailable.svg")}
         alt={`${property.address}: ${property.imageAlt}`}
         width={640}
         height={480}
